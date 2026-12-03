@@ -99,6 +99,10 @@ def cmd_ping(settings: Settings, args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+# Thinking models spend reasoning tokens from the same budget before answering.
+SMOKE_MAX_TOKENS = 4096
+
+
 class _City(BaseModel):
     city: str
     country: str
@@ -115,7 +119,7 @@ def cmd_smoke(settings: Settings, args: argparse.Namespace) -> int:
         def chat() -> str:
             c = llm.chat(
                 [{"role": "user", "content": "Reply with exactly one word: pong"}],
-                max_tokens=1024,
+                max_tokens=SMOKE_MAX_TOKENS,
             )
             assert "pong" in (c.content or "").lower(), f"got {c.content!r}"
             return _speed(c)
@@ -125,7 +129,7 @@ def cmd_smoke(settings: Settings, args: argparse.Namespace) -> int:
             c = llm.chat(
                 [{"role": "user", "content": "What is 1234 * 5678? Use the calculate tool."}],
                 tools=[calc.schema()],
-                max_tokens=1024,
+                max_tokens=SMOKE_MAX_TOKENS,
             )
             assert c.tool_calls, f"no tool call; content={c.content!r}"
             call = c.tool_calls[0]
@@ -139,7 +143,7 @@ def cmd_smoke(settings: Settings, args: argparse.Namespace) -> int:
                 [{"role": "user", "content": "The capital of Japan: city, country and "
                   "approximate population in millions."}],
                 _City,
-                max_tokens=1024,
+                max_tokens=SMOKE_MAX_TOKENS,
             )
             assert "tokyo" in city.city.lower(), city
             return city.model_dump_json()

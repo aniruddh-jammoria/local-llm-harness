@@ -34,3 +34,17 @@ Bugs the new tests caught before they shipped:
 - The scaffold filled `{{name}}` inside the prompt templates it was writing. Prompt variables in templates now use the `{{ var }}` form, which the scaffold doesn't touch.
 
 Still to do: the newsletter's agent-memory file injection, cost tracking for cloud roles, and Telegram approvals for unattended runs.
+
+## 2026-12-04: First run on real hardware
+
+Installed llama-swap v278 at `D:\llama-swap` (the SHA-256 matched the release checksums) in front of llama.cpp b11429. `harness smoke` passes on all three roles:
+
+| Role | Model / split | Chat | Tool call | JSON | Decode (short answers) |
+|---|---|---|---|---|---|
+| fast | Qwen3.5 9B Q4_K_M, tensor | pass | pass | pass | ~83–100 tok/s |
+| main | Qwen3.6 27B Q4_K_M, tensor | pass | pass | pass | 30.6 tok/s |
+| batch | Qwen3.6 27B Q4_K_M, layer | pass | pass | pass | 14.9 tok/s |
+
+- **Reasoning used up the token budget.** The first `fast` run failed JSON output: Qwen spent all 1,024 `max_tokens` thinking (`finish_reason: length`, empty content). This is the same lesson as the newsletter's `summarize.py`. The fix has three parts: thinking is off for the `fast` role, `structured()` fails fast with an explanation instead of retrying pointlessly, and the smoke test allows 4,096 tokens.
+- **Decode is below the benchmark.** eval-dual-GPU measured 37.7 tok/s (tensor) and 23.0 tok/s (layer) at 8k context. Here it was 30.6 and 14.9 at 32k context, with GPU0 also driving the display (~3.3 GB in use before loading; 15.0 of 16.3 GB after). Smoke-test answers are too short for a reliable number. Benchmark with real workloads before tuning.
+- **GPU0 memory is tight** with the 27B at 32k context. Larger contexts or models need either a smaller context or moving the display off GPU0.

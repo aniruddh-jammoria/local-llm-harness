@@ -97,7 +97,11 @@ endpoints:
 roles:
   main:  {endpoint: local, model: main, context: 32768, params: {temperature: 0.3}}
   batch: {endpoint: local, model: main-batch, context: 32768, params: {temperature: 0.2}}
-  fast:  {endpoint: local, model: fast, context: 16384, params: {temperature: 0.0}}
+  fast:
+    endpoint: local
+    model: fast
+    context: 16384
+    params: {temperature: 0.0, chat_template_kwargs: {enable_thinking: false}}
 """
 
 HARNESS_YAML = """\

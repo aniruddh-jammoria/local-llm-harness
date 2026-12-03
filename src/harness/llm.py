@@ -216,6 +216,15 @@ class LLMClient:
             try:
                 return schema.model_validate_json(clean_json_text(completion.content or ""))
             except ValidationError as e:
+                if completion.finish_reason == "length":
+                    # Retrying with the same budget fails the same way: say why instead.
+                    limit = params.get("max_tokens") or self.role.params.get("max_tokens")
+                    thinking = " (mostly reasoning tokens)" if completion.reasoning else ""
+                    raise LLMError(
+                        f"{self.role.role}: output was cut off at max_tokens={limit}{thinking} "
+                        "before the JSON was complete; raise max_tokens or turn thinking off "
+                        "for this role (chat_template_kwargs: {enable_thinking: false})"
+                    ) from e
                 last_error = str(e)
                 msgs = msgs + [
                     completion.as_message(),

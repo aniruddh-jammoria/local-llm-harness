@@ -24,12 +24,15 @@ roles:
     model: main-batch
     context: 32768
     params: {temperature: 0.2}
-  # Cheap, fast calls: classification, extraction, routing.
+  # Cheap, fast calls: classification, extraction, routing. Thinking off: reasoning
+  # tokens would multiply latency and can use up max_tokens before any answer appears.
   fast:
     endpoint: local
     model: fast
     context: 16384
-    params: {temperature: 0.0}
+    params:
+      temperature: 0.0
+      chat_template_kwargs: {enable_thinking: false}   # llama.cpp --jinja, Qwen templates
 
 # Projects created with `harness init` extend this file: they inherit endpoints, roles,
 # notify and limits from here, so models are configured once for the whole machine.

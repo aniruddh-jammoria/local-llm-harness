@@ -60,6 +60,16 @@ def test_structured_uses_json_schema_and_retries_on_invalid_output():
     assert "invalid" in server.requests[1]["messages"][-1]["content"]
 
 
+def test_structured_stops_when_reasoning_exhausts_max_tokens():
+    cut_off = reply("")
+    cut_off["choices"][0]["finish_reason"] = "length"
+    cut_off["choices"][0]["message"]["reasoning_content"] = "Thinking Process: ..."
+    server = FakeServer([cut_off, reply("unused")])
+    with pytest.raises(LLMError, match="cut off at max_tokens=512 \\(mostly reasoning"):
+        LLMClient(ROLE, transport=server.transport).structured([], City, max_tokens=512)
+    assert len(server.requests) == 1  # no pointless retries
+
+
 def test_structured_without_schema_support_instructs_in_prompt():
     role = replace(ROLE, supports_json_schema=False)
     server = FakeServer([reply('{"name": "Tokyo", "population_millions": 14}')])

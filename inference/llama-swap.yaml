@@ -1,9 +1,13 @@
-# llama-swap: one OpenAI-compatible endpoint (http://127.0.0.1:8080/v1) that starts the
+﻿# llama-swap: one OpenAI-compatible endpoint (http://127.0.0.1:8080/v1) that starts the
 # llama-server instance for whichever model a request names, swapping models on demand.
 #
-#   llama-swap --config inference/llama-swap.yaml --listen 127.0.0.1:8080
+#   D:\llama-swap\llama-swap.exe --config inference/llama-swap.yaml --listen 127.0.0.1:8080
 #
-# TEMPLATE: set the -m paths to your GGUF files before use.
+# Always pass --listen 127.0.0.1:8080: llama-swap's default (0.0.0.0) exposes the
+# models to the whole network. Edits to this file are picked up while it runs.
+#
+# Machine-specific: the llama-server binary (llama.cpp b11429 / v0.6.0, the eval-dual-GPU
+# reference build) and the models folder are set in the two macros below.
 #
 # Split modes come from the eval-dual-GPU benchmarks on this machine
 # (2x RTX 5060 Ti 16 GB; GPU0 PCIe 5.0 x8, GPU1 PCIe 4.0 x2 via chipset):
@@ -18,8 +22,9 @@
 healthCheckTimeout: 300
 
 macros:
+  models: D:/llama-models
   server: >-
-    llama-server --host 127.0.0.1 --port ${PORT}
+    D:/llama.cpp/llama-server.exe --host 127.0.0.1 --port ${PORT}
     -ngl 999 --flash-attn on --jinja -b 2048 -ub 512 --parallel 1
 
 models:
@@ -27,7 +32,7 @@ models:
   main:
     cmd: >-
       ${server}
-      -m D:/models/Qwen3.6-27B-Q4_K_M.gguf
+      -m ${models}/Qwen3.6-27B-Q4_K_M.gguf
       -c 32768 --tensor-split 1,1 --split-mode tensor
     env:
       - CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -38,7 +43,7 @@ models:
   main-batch:
     cmd: >-
       ${server}
-      -m D:/models/Qwen3.6-27B-Q4_K_M.gguf
+      -m ${models}/Qwen3.6-27B-Q4_K_M.gguf
       -c 32768 --tensor-split 1,1 --split-mode layer
     env:
       - CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -49,7 +54,7 @@ models:
   fast:
     cmd: >-
       ${server}
-      -m D:/models/Qwen3.5-9B-Q4_K_M.gguf
+      -m ${models}/Qwen3.5-9B-Q4_K_M.gguf
       -c 16384 --tensor-split 1,1 --split-mode tensor
     env:
       - CUDA_DEVICE_ORDER=PCI_BUS_ID
