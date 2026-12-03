@@ -1,0 +1,57 @@
+# llama-swap: one OpenAI-compatible endpoint (http://127.0.0.1:8080/v1) that starts the
+# llama-server instance for whichever model a request names, swapping models on demand.
+#
+#   llama-swap --config inference/llama-swap.yaml --listen 127.0.0.1:8080
+#
+# TEMPLATE: set the -m paths to your GGUF files before use.
+#
+# Split modes come from the eval-dual-GPU benchmarks on this machine
+# (2x RTX 5060 Ti 16 GB; GPU0 PCIe 5.0 x8, GPU1 PCIe 4.0 x2 via chipset):
+#   --split-mode tensor : decode +50-70% on dense models (27B Q4_K_M: 37.7 vs 23.0 tok/s),
+#                         +12-16% on MoE; prefill slower (27B: 308 vs 392 tok/s)
+#   --split-mode layer  : faster prefill; better for long inputs with short outputs
+# See docs/adr/0002-dual-gpu-split-modes.md.
+#
+# Only one model is loaded at a time, so each switch costs a reload. Workflows should
+# group calls by role (all `fast` calls, then all `main` calls) instead of alternating.
+
+healthCheckTimeout: 300
+
+macros:
+  server: >-
+    llama-server --host 127.0.0.1 --port ${PORT}
+    -ngl 999 --flash-attn on --jinja -b 2048 -ub 512 --parallel 1
+
+models:
+  # role: main (agent loops, decode-bound)
+  main:
+    cmd: >-
+      ${server}
+      -m D:/models/Qwen3.6-27B-Q4_K_M.gguf
+      -c 32768 --tensor-split 1,1 --split-mode tensor
+    env:
+      - CUDA_DEVICE_ORDER=PCI_BUS_ID
+      - CUDA_VISIBLE_DEVICES=0,1
+    ttl: 900
+
+  # role: batch (summarization of long inputs, prefill-bound): same weights, layer split
+  main-batch:
+    cmd: >-
+      ${server}
+      -m D:/models/Qwen3.6-27B-Q4_K_M.gguf
+      -c 32768 --tensor-split 1,1 --split-mode layer
+    env:
+      - CUDA_DEVICE_ORDER=PCI_BUS_ID
+      - CUDA_VISIBLE_DEVICES=0,1
+    ttl: 900
+
+  # role: fast (classification, extraction): 9B Q4_K_M measured 103.1 tok/s tensor-split
+  fast:
+    cmd: >-
+      ${server}
+      -m D:/models/Qwen3.5-9B-Q4_K_M.gguf
+      -c 16384 --tensor-split 1,1 --split-mode tensor
+    env:
+      - CUDA_DEVICE_ORDER=PCI_BUS_ID
+      - CUDA_VISIBLE_DEVICES=0,1
+    ttl: 900

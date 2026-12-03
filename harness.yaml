@@ -1,0 +1,41 @@
+# local-llm-harness configuration.
+# Agents request a *role*; a role points at an endpoint plus the model name that endpoint
+# serves. Any OpenAI-compatible server works (llama-swap, llama-server, vLLM, Ollama,
+# LM Studio, OpenRouter...).
+
+endpoints:
+  local:
+    base_url: http://127.0.0.1:8080/v1   # llama-swap (see inference/llama-swap.yaml)
+    timeout: 600                          # first request may wait for a model to load
+  # openrouter:
+  #   base_url: https://openrouter.ai/api/v1
+  #   api_key_env: OPENROUTER_API_KEY     # read from the environment, never stored here
+
+roles:
+  # Interactive agent loops: decode-bound, so tensor split across both GPUs.
+  main:
+    endpoint: local
+    model: main
+    context: 32768
+    params: {temperature: 0.3}
+  # Long inputs, short outputs (summarizing articles): prefill-bound, so layer split.
+  batch:
+    endpoint: local
+    model: main-batch
+    context: 32768
+    params: {temperature: 0.2}
+  # Cheap, fast calls: classification, extraction, routing.
+  fast:
+    endpoint: local
+    model: fast
+    context: 16384
+    params: {temperature: 0.0}
+
+paths:
+  agents: agents
+  prompts: prompts
+  workspace: workspace
+  trace_db: data/traces.db
+
+limits:
+  tool_output_chars: 8000   # longer tool results are truncated before reaching the model

@@ -1,0 +1,10 @@
+name: assistant
+description: General local assistant with exact math and a private file workspace.
+model: main
+prompt: assistant.md
+tools: [current_time, calculate, list_files, read_file, write_file]
+max_steps: 10
+approval:
+  read: allow
+  write: ask        # writing a file asks first
+  external: deny    # this agent never leaves the machine

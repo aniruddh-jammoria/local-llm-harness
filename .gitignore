@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Runtime data: traces, agent workspaces (may hold personal/financial data)
+data/
+workspace/
+
+# Model weights
+*.gguf
+*.safetensors
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
