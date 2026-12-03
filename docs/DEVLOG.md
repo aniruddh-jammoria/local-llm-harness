@@ -12,3 +12,25 @@ Built phases 1–2 of [spec 0001](specs/0001-harness-core.md): model client, age
 - **Tests need no GPU.** `httpx.MockTransport` scripts endpoint responses, so the loop, approvals, retries and structured output are all tested offline (31 tests).
 
 Not yet verified against a live llama-swap. The first step on real hardware is `harness smoke --role main`.
+
+## 2026-12-03: Projects, workflows and notifications
+
+Made the harness a platform that other projects build on ([ADR 0003](adr/0003-projects-build-on-the-harness.md)). The first project, `weekly-finance`, was created with `harness init`. Its generated tests pass, and its CLI lists its own tools next to the built-in ones.
+
+Several features come from what the research-newsletter pipeline had to learn on its own:
+
+- **Telegram limits.** Captions max out at 1024 characters and messages at 4096. Overflowing captions become follow-up messages instead of failing the send, and long text is split at paragraph breaks.
+- **Batch abort rules** (`ctx.batch`). Three failures in a row mean the model is down, not that the items are hard, so the run stops instead of publishing something near-empty. More than 50% failures overall also aborts. Each item gets a progress line with an ETA, because slow local runs otherwise look hung.
+- **Caching costly fetches** (`ctx.cached`). A rerun after a late failure doesn't pay for the Exa search again.
+- **Dry run** (`--dry-run`) replaces the newsletter's `--test` mode. Output goes to `data/outbox/` instead of Telegram.
+- **Reasoning tokens.** The generated workflow sets `max_tokens` with room for hidden thinking tokens, a lesson from `summarize.py`.
+- **`.env` loading.**
+
+The newsletter's `llama_server.py` (starting and stopping llama-server, cleaning up orphaned processes) has no counterpart here. llama-swap runs as one long-lived service for every project.
+
+Bugs the new tests caught before they shipped:
+
+- `ctx.prompt(name, **vars)` collided with the most common prompt variable, `name`. The file argument is now positional-only.
+- The scaffold filled `{{name}}` inside the prompt templates it was writing. Prompt variables in templates now use the `{{ var }}` form, which the scaffold doesn't touch.
+
+Still to do: the newsletter's agent-memory file injection, cost tracking for cloud roles, and Telegram approvals for unattended runs.

@@ -48,7 +48,7 @@ def build_agent(
         spec,
         spec.system_prompt(settings.prompts_dir),
         client(settings, spec.model, tracer=tracer, transport=transport),
-        build_registry().select(spec.tools),
+        build_registry(settings).select(spec.tools),
         tracer,
         ToolContext(workspace=settings.workspace_dir / spec.name),
         approver=approver,

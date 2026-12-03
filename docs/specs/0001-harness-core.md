@@ -46,6 +46,9 @@ Me: a single developer on one Windows machine with 2× RTX 5060 Ti (32 GB VRAM) 
 | Runtime | `agent.py` loop, `runtime.py` wiring | done |
 | Specs | `spec.py`, `agents/*.yaml`, `prompts/` | done |
 | Tracing | `trace.py` (SQLite) | done |
+| Workflows | `workflow.py`: WorkflowContext, batch, cache | done |
+| Projects | `plugins.py`, `scaffold.py` (`harness init`), `extends:` | done ([ADR 0003](../adr/0003-projects-build-on-the-harness.md)) |
+| Delivery | `notify.py` (Telegram, dry-run outbox) | done |
 | Interfaces | `cli.py` | done (Telegram approvals: planned) |
 | Memory | SQLite state + sqlite-vec retrieval | planned |
 | Evals | per-agent reference sets | planned |

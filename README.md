@@ -26,11 +26,24 @@ llama-swap --config inference/llama-swap.yaml --listen 127.0.0.1:8080
 
 | Command | What it does |
 |---|---|
+| `harness init PATH` | Creates a new project that builds on the harness (see below) |
 | `harness ping` | Checks each endpoint and lists its models |
 | `harness smoke --role ROLE` | Tests plain chat, a tool call and schema-constrained JSON on one role, with llama-server speed stats |
-| `harness agents` | Lists agents and available tools |
+| `harness agents` | Lists agents, workflows and tools |
 | `harness run AGENT TASK [--yes]` | Runs an agent; `--yes` approves every `ask`-tier tool call |
+| `harness workflow NAME [k=v ...] [--dry-run]` | Runs a workflow; `--dry-run` writes notifications to `data/outbox/` instead of sending |
+| `harness notify [TEXT] [--file F] [--dry-run]` | Sends a Telegram message, to check the setup |
 | `harness runs` / `harness show RUN_ID` | Lists recent runs / replays one run's model and tool calls from the trace database |
+
+### Build a project on the harness
+
+Each job (weekly finance, the research newsletter, ...) is its own repo that installs the harness and contains only its own code:
+
+```powershell
+harness init D:\Projects\weekly-finance
+```
+
+This creates a `harness.yaml` that `extends:` this repo's config, so model roles are defined once per machine. It also creates `src/<package>/tools.py` and `workflows.py`, prompts, an example agent, offline tests, and a `requirements.txt` that installs the harness in editable mode, so harness improvements reach every project immediately. See [ADR 0003](docs/adr/0003-projects-build-on-the-harness.md).
 
 ### Add an agent
 
@@ -68,29 +81,41 @@ def save_note(ctx: ToolContext, title: str, body: str) -> str:
 
 ### Write a workflow
 
-When the steps are fixed (fetch, then summarize, then render), skip the agent loop and call the model directly. You still get tracing and validated output:
+When the steps are fixed (fetch, then summarize, then render), write a workflow instead of an agent: a function that takes a `WorkflowContext`, registered under `workflows:` in `harness.yaml`. Run it with `harness workflow NAME`.
 
 ```python
 from pydantic import BaseModel
-from harness import Tracer, load_settings
-from harness.runtime import client
+from harness import WorkflowContext
 
 class Summary(BaseModel):
     title: str
     summary: str
 
-settings = load_settings()
-tracer = Tracer(settings.trace_db)
-with client(settings, "batch", tracer=tracer) as llm, tracer.run("summarize", "weekly"):
-    s = llm.structured([{"role": "user", "content": article_text}], Summary)
+def weekly(ctx: WorkflowContext) -> str:
+    articles = ctx.cached("search", lambda: search(ctx.args["topic"]), params=ctx.args)
+    system = ctx.prompt("summarize.md", words=120)        # fills {{ words }}
+    summaries = ctx.batch(                                 # progress, ETA, abort rules
+        articles,
+        lambda a: ctx.llm("batch").structured(
+            [{"role": "system", "content": system}, {"role": "user", "content": a["text"]}],
+            Summary,
+        ),
+        label="summarize",
+    )
+    pdf = render(summaries.succeeded)
+    ctx.notify.telegram(file=pdf, caption=f"{len(summaries.succeeded)} articles")
+    return "sent"
 ```
+
+Every model call, tool call and notification is traced under one run (`harness show`). Test workflows offline with `harness.testing.FakeServer`.
 
 ## Configuration
 
 - `harness.yaml`: endpoints, model **roles** (`main`, `batch`, `fast`), paths and limits. Agents name a role, never a model.
 - `inference/llama-swap.yaml`: the llama-server command for each local model, including GPU split mode. Tensor split is used for decode-heavy work and layer split for prefill-heavy work (see [ADR 0002](docs/adr/0002-dual-gpu-split-modes.md)).
-- API keys for cloud endpoints are read from the environment variable named by `api_key_env`. They are never stored in config.
-- Run traces go to `data/traces.db` (SQLite). Agent files go to `workspace/<agent>/`.
+- API keys for cloud endpoints are read from the environment variable named by `api_key_env`. They are never stored in config. A `.env` next to `harness.yaml` is loaded automatically.
+- Telegram: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (the variable names can be changed under `notify.telegram`).
+- Run traces go to `data/traces.db` (SQLite). Agent and workflow files go to `workspace/<name>/`, caches to `data/cache/`, and dry-run notifications to `data/outbox/`.
 
 ## Project docs
 

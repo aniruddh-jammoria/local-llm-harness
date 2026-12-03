@@ -31,6 +31,19 @@ roles:
     context: 16384
     params: {temperature: 0.0}
 
+# Projects created with `harness init` extend this file: they inherit endpoints, roles,
+# notify and limits from here, so models are configured once for the whole machine.
+
+notify:
+  telegram:
+    bot_token_env: TELEGRAM_BOT_TOKEN   # read from the environment or the project's .env
+    chat_id_env: TELEGRAM_CHAT_ID
+
+# Project code (used by projects, empty here):
+# python_path: [src]
+# toolkits: [mypackage.tools]          # modules defining `tools = Registry()`
+# workflows: {weekly: mypackage.weekly:run}
+
 paths:
   agents: agents
   prompts: prompts

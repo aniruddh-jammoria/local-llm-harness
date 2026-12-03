@@ -8,9 +8,10 @@ General-purpose, model-agnostic agent harness for local LLM inference over OpenA
 - lint: `.\.venv\Scripts\ruff check src tests`
 
 ## Layout
-- `src/harness/`: llm.py (client), agent.py (loop), tools.py (registry), trace.py (SQLite), spec.py (agent YAML), config.py (harness.yaml), runtime.py (wiring), cli.py
-- `src/harness/toolkit/`: tool collections, one module per domain, each with `tools = Registry()`
+- `src/harness/`: llm.py (client), agent.py (loop), tools.py (registry), trace.py (SQLite), spec.py (agent YAML), config.py (harness.yaml, extends, .env), runtime.py (wiring), workflow.py (WorkflowContext, batch, cache), notify.py (Telegram), plugins.py (project toolkits/workflows), scaffold.py (`harness init` templates), testing.py (fakes for projects), cli.py
+- `src/harness/toolkit/`: built-in tools; `build_registry(settings)` adds project toolkits
 - `agents/*.yaml` + `prompts/*.md`: agent definitions; `inference/`: llama-swap config
+- Projects (e.g. D:/Projects/weekly-finance) install this repo editable; `harness/__init__.py` exports are their API: keep them stable
 
 ## Conventions
 - Agents name a model *role* (main/batch/fast), never a model; models live in harness.yaml.

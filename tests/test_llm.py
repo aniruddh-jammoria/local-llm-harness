@@ -21,7 +21,7 @@ def test_chat_parses_tool_calls_and_traces(tmp_path):
     c = llm.chat([{"role": "user", "content": "hi"}], temperature=0)
     assert c.tool_calls[0].name == "calculate"
     assert c.tool_calls[0].arguments == {"expression": "1+1"}
-    assert server.requests[0]["model"] == "test-model"
+    assert server.requests[0]["model"] == "fake-model"
     assert server.requests[0]["temperature"] == 0
     with tracer._conn() as conn:
         assert conn.execute("SELECT COUNT(*) FROM llm_calls").fetchone()[0] == 1

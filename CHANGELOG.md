@@ -13,3 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - SQLite tracing of every run, model call and tool call.
 - YAML agent specs, model roles in `harness.yaml`, and a llama-swap template for two GPUs.
 - CLI: `ping`, `smoke`, `agents`, `run`, `runs`, `show`.
+- Projects: `harness init PATH` creates a new project that builds on the harness. The project gets its own tools, workflows, prompts, agents and offline tests, installs the harness in editable mode, and inherits model roles from the harness config.
+- Project plugins in `harness.yaml`: `toolkits:` (modules with `tools = Registry()`), `workflows:` (`module:function`) and `python_path:`.
+- `extends:` in `harness.yaml`: inherit endpoints, roles, notify and limits from a base config, so models are configured once per machine.
+- Workflows: `harness workflow NAME [key=value ...] [--dry-run]` runs a function that takes a `WorkflowContext`. The context provides traced model clients per role, prompt files with `{{ var }}` filling, a cache for costly fetches, batch processing with progress, ETA and abort rules, Telegram delivery, and delegation to agents.
+- Telegram delivery (`ctx.notify.telegram`, `harness notify`): text, documents and photos; captions over 1024 characters move to follow-up messages and text over 4096 characters is split. `--dry-run` writes to an outbox instead, the bot token never appears in errors, and every send is traced.
+- The project's `.env` is loaded automatically; variables already set in the environment win.
+- `harness.testing`: a scripted fake model endpoint plus `isolated()` settings, so projects can test agents and workflows offline.
